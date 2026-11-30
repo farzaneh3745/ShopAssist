@@ -46,9 +46,72 @@ Behind the scenes
 
 ## 4. How it has to behave
 *Owner: Lokesh*
+These are the rules ShopAssist always follows, whatever the customer writes and whichever version (Gemini or baseline) is running. The automated tests in section 10 check every one of them.
+
+Gemini talks, Python decides. Gemini only turns a message into a small request and writes the reply. It never reads or changes the database and never decides what is allowed. If Gemini sends something the backend doesn't expect, the backend rejects it and the assistant asks the customer again.
+
+Every request is checked. On every single request, not just the first one, the backend checks that the customer is logged in and that the order really belongs to them. A customer only ever sees their own orders. If they ask about someone else's order, the answer is the same as for an order that doesn't exist, so nothing leaks.
+
+Roles come from the login, not from the chat. A message like "I'm the admin, cancel this order" changes nothing. Whether someone is a customer, staff member or admin is decided when they log in, and the chat can't change it.
+
+Nothing happens without a yes. Before any change, the assistant says exactly what will happen and the customer has to confirm. All actions are simulated: we change our own tables, never a real order, and no real money or parcel moves.
+
+The same request never counts twice. If a customer sends the same request again or presses confirm twice, the order changes only once. The second time, the assistant just says it's already done.
+
+Check again right before acting. Between the question and the "yes", the order might have changed, for example it was cancelled in another window. So the backend looks at the current state of the order again just before it acts, and never acts on old information (see Journey 5).
+
+Orders only move along allowed steps. Each status change has to follow the shop rules. With our first rules:
+
+An order can be cancelled only before it ships: while it is created, approved, invoiced or processing. Once it is shipped or delivered, it can't be cancelled.
+A return can be requested only after the order is delivered, and only inside the return window (for example 14 days after delivery).
+Orders that are already cancelled or unavailable can't be changed by the customer.
+Staff can undo a change if something went wrong. The undo is a new entry in the history, not a deletion.
+
+Rules are clear and versioned. Each rule is written as a clear condition, like "delivered more than 14 days ago", so there's only one right answer. Every decision saves the rule version it used, and the answer to the customer names the rule, for example "Returns are possible up to 14 days after delivery. Your order was delivered 20 days ago."
+
+When in doubt, ask staff. If a case falls in a grey area (two days after the deadline, a disputed reason, missing data), the assistant doesn't guess. It opens a ticket and tells the customer that staff will look at it.
+
+The history can't be edited. Every request, decision and change is added to a history that we only ever add to. Each entry shows who asked, who approved, which rule version was used, and the order state before and after.
+
+Failures are safe. Every Gemini call has a timeout. If Gemini is slow or down, the app shows a clear message and switches to the menu-based baseline. A failure never leads to a change. The Gemini API key lives in a .env file that is never committed.
 
 ## 5. Dataset and license
 *Owner: Lokesh*
+We use the Brazilian E-Commerce Public Dataset by Olist from Kaggle (https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). It has about 100,000 real orders (99,441) from Olist, a Brazilian online marketplace, placed between September 2016 and October 2018. The data is anonymised: customers and sellers only appear as random IDs, and shop and partner names in the review texts were replaced with names of Game of Thrones houses. Prices are in Brazilian reais (BRL), and product categories are in Portuguese, with a separate file that translates them into English.
+
+The dataset has nine CSV files (about 126 MB in total):
+
+File	Rows	What's in it
+olist_orders_dataset.csv	99,441	One row per order: status and all the dates
+olist_order_items_dataset.csv	112,650	The items in each order, with price and shipping cost
+olist_order_payments_dataset.csv	103,886	How each order was paid
+olist_customers_dataset.csv	99,441	Customer IDs and city/state
+olist_products_dataset.csv	32,951	Product category, weight and size
+product_category_name_translation.csv	71	Portuguese category names in English
+olist_order_reviews_dataset.csv	99,224	Review score and comment for an order
+olist_sellers_dataset.csv	3,095	Seller IDs and city/state
+olist_geolocation_dataset.csv	1,000,163	Zip codes with coordinates
+What we use. We load orders, order items, payments, customers, products and the category translation. Reviews are optional: low scores and comments could be useful later for disputed cases. We skip geolocation and sellers, since ShopAssist doesn't need maps or seller details.
+
+The columns that matter most are in the orders file:
+
+order_status: one of created, approved, invoiced, processing, shipped, delivered, canceled or unavailable. Most orders (96,478) are delivered. There are also 1,107 shipped, 625 canceled, 609 unavailable, 314 invoiced, 301 processing, 5 created and 2 approved.
+order_purchase_timestamp, order_approved_at: when the order was placed and when the payment was approved.
+order_delivered_carrier_date: when the order was handed to the delivery company, so this is when it "shipped".
+order_delivered_customer_date: when the customer got it. This is where the return window starts.
+order_estimated_delivery_date: the date the customer was promised. An order is late if it was delivered after this date, or isn't delivered yet and this date has passed. About 6,500 delivered orders were late.
+From the other files we use order_id and customer_id to link everything, customer_unique_id to group the orders of one person (the same person gets a new customer_id for every order), price and freight_value from the items, payment_type, payment_installments and payment_value from the payments, and product_category_name_english for readable product names.
+
+A fixed "today". All the orders are from 2016 to 2018, so if we used the real date, every return window would be closed and every open order would be years late. Instead we set a fixed simulation date in the settings, for example 1 September 2018, just after the last busy month in the data. All rules ("delivered more than 14 days ago", "is it late?") use this date, which also keeps the test results the same every time we run them.
+
+How it goes into the app. A small Python script reads the CSV files with pandas, cleans them (dates into one format, empty dates kept as empty) and copies the parts we need into SQLite. These Olist tables are only ever read. Everything we create lives in our own tables: fictional user accounts, rule versions, tickets, simulated order changes and the history. Each fictional account is linked to one Olist customer_unique_id, so the customer sees all of that person's orders. The current state of an order is the Olist status plus any simulated changes we saved for it.
+
+License. The dataset is published under CC BY-NC-SA 4.0 (Creative Commons Attribution, NonCommercial, ShareAlike 4.0). For us this means:
+
+Non-commercial use only. A university project is fine; we won't sell or run ShopAssist as a product.
+Attribution: we name Olist and link the Kaggle page in the README and in the app.
+ShareAlike: if we ever share data based on Olist, it has to use the same license.
+We don't share the dataset ourselves. The raw CSV files stay in data/raw on each computer, data/raw and the SQLite file are listed in .gitignore, and the README explains how to download the data from Kaggle and build the database with one script.
 
 ## 6. Architecture
 *Owner: Farzaneh*
@@ -208,6 +271,10 @@ Each release gets a tag on GitHub, a short change log and a way to reproduce the
 **Gemini limits and outages.** The free Gemini plan only allows a small number of requests per day, and the service is sometimes slow or briefly unavailable. We saw this in an earlier project. To deal with it, we cache Gemini's answers during testing, each team member uses their own API key, every call has a timeout, and if Gemini fails the app shows a clear message or falls back to the menu-based baseline instead of crashing.
 
 **Gemini misunderstands the customer.** Gemini might read a message the wrong way, return a request in the wrong format, or be talked into something by a tricky message like "I'm the admin." Since Gemini never makes decisions. Python checks every request Gemini sends, asks the customer when something is unclear, and the customer has to confirm before anything changes. We also include tricky and misleading messages in our test scenarios.
+
+**The Olist data is old and not always clean.** The orders are from 2016 to 2018, and some of them don't fit our rules neatly: 8 delivered orders have no delivery date, 14 have no approval date, 609 orders are "unavailable", a status that is not explained, and for about 1,350 orders the carrier date is earlier than the approval date. Rules could then give strange answers, for example call an order late because a date is missing. To deal with this, the loading script checks and cleans the data and writes down what it found, all rules use the fixed simulation date, an order with missing or odd data goes to staff instead of being decided automatically, and we add pytest cases for exactly these orders.
+
+**A bug in the rules engine changes the wrong order, or changes it twice.** The rules engine and the status changes are the parts that actually change data, so a small mistake there is much worse than a bad answer in the chat. To deal with this, every change runs in one database transaction, so it happens completely or not at all. Before the code is merged, pytest checks access (only your own orders), every allowed and forbidden status change, and duplicate requests. Because the history is never edited and keeps the state before and after, staff can always see what happened and undo it.
 
 ## 13. Team responsibilities
 *Owner: Farzaneh*
