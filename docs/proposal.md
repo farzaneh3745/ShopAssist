@@ -46,6 +46,7 @@ Behind the scenes
 
 ## 4. How it has to behave
 *Owner: Lokesh*
+
 These are the rules ShopAssist always follows, whatever the customer writes and whichever version (Gemini or baseline) is running. The automated tests in section 10 check every one of them.
 
 Gemini talks, Python decides. Gemini only turns a message into a small request and writes the reply. It never reads or changes the database and never decides what is allowed. If Gemini sends something the backend doesn't expect, the backend rejects it and the assistant asks the customer again.
@@ -264,13 +265,13 @@ Each release gets a tag on GitHub, a short change log and a way to reproduce the
 
 ## 12. Risks
 *Owner: all*
-**Rules change and the expected results change with them.** Our scenarios depend on the shop rules, and the admin can edit the rules, so a scenario can start failing because the rule changed and not because something is broken. Also, if a rule is written in a vague way, we may not agree on what the right answer is. To deal with this, every scenario records which rule version it was written for, each rule is written as a clear condition (for example "delivered more than 14 days ago"), and Lokesh and I check the rules and the expected results together before we run anything.
+**Rules change and the expected results change with them.** Our scenarios depend on the shop rules, and the admin can edit the rules, so a scenario can start failing because the rule changed and not because something is broken. Also, if a rule is written in a vague way, we may not agree on what the right answer is. To deal with this, every scenario records which rule version it was written for, each rule is written as a clear condition (for example "delivered more than 14 days ago"), and Lokesh and Sharani check the rules and the expected results together before we run anything.
 
 **Not enough outside testers, and too little time.** The usability review needs at least three people from outside the team, and our last weeks fall around the holidays. If we start late, we might not have time to fix anything we find. To deal with this, we ask people early (in December), prepare the tasks in advance, run the sessions as soon as v0.2 works, and keep a short list of fixes that can be done in a day.
 
 **Gemini limits and outages.** The free Gemini plan only allows a small number of requests per day, and the service is sometimes slow or briefly unavailable. We saw this in an earlier project. To deal with it, we cache Gemini's answers during testing, each team member uses their own API key, every call has a timeout, and if Gemini fails the app shows a clear message or falls back to the menu-based baseline instead of crashing.
 
-**Gemini misunderstands the customer.** Gemini might read a message the wrong way, return a request in the wrong format, or be talked into something by a tricky message like "I'm the admin." Since Gemini never makes decisions. Python checks every request Gemini sends, asks the customer when something is unclear, and the customer has to confirm before anything changes. We also include tricky and misleading messages in our test scenarios.
+**Gemini misunderstands the customer.** Gemini might read a message the wrong way, return a request in the wrong format, or be talked into something by a tricky message like "I'm the admin." Since Gemini never makes decisions, the worst case is a wrong question or a rejected request, not a wrong action. Python checks every request Gemini sends, asks the customer when something is unclear, and the customer has to confirm before anything changes. We also include tricky and misleading messages in our test scenarios.
 
 **The Olist data is old and not always clean.** The orders are from 2016 to 2018, and some of them don't fit our rules neatly: 8 delivered orders have no delivery date, 14 have no approval date, 609 orders are "unavailable", a status that is not explained, and for about 1,350 orders the carrier date is earlier than the approval date. Rules could then give strange answers, for example call an order late because a date is missing. To deal with this, the loading script checks and cleans the data and writes down what it found, all rules use the fixed simulation date, an order with missing or odd data goes to staff instead of being decided automatically, and we add pytest cases for exactly these orders.
 
