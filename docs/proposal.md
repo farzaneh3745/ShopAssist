@@ -169,7 +169,8 @@ We expect the Gemini version to cope much better with messy, free-text messages,
 
 ## 9. Five user stories
 *Owner: Sharani (five end-to-end journeys with success criteria)*
-
+Journey 3: change "after the return window has closed" to "17 or more days after delivery".
+Journey 4: change "two days after the deadline" to "15 to 16 days after delivery".
 We describe five journeys that a real user would go through from start to finish. Each one is tested again after everything is connected (v0.2), with fixed inputs and an expected result. All actions are simulated.
 
 **Journey 1: "Where is my order?" (customer)**
@@ -230,6 +231,7 @@ We also run the scenarios under two rule versions to see how the outcomes change
 **Usability review.** At least three people outside the team each try three tasks (find an order status, cancel an order, ask for a return) without help. We write down where they get stuck, repeat any serious problem to make sure it is real, and fix at least one thing. If we decide not to change something, we write down why.
 
 We report every failure we find, not only the successes.
+The first 20 scenarios are written (v0.1) and saved in tests/scenarios/scenarios_v1.csv. They use real Olist orders and are checked against the rules in docs/rules_v1.md (R1 to R10). Every scenario starts from a fresh copy of the database. The first 20 are 7 normal, 3 disputed, 4 out-of-policy, 3 duplicate and 3 unauthorized. The remaining 30 are 8, 5, 6, 4 and 7.
 
 ## 11. Timeline
 *Owner: Farzaneh*
