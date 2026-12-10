@@ -169,8 +169,6 @@ We expect the Gemini version to cope much better with messy, free-text messages,
 
 ## 9. Five user stories
 *Owner: Sharani (five end-to-end journeys with success criteria)*
-Journey 3: change "after the return window has closed" to "17 or more days after delivery".
-Journey 4: change "two days after the deadline" to "15 to 16 days after delivery".
 We describe five journeys that a real user would go through from start to finish. Each one is tested again after everything is connected (v0.2), with fixed inputs and an expected result. All actions are simulated.
 
 **Journey 1: "Where is my order?" (customer)**
