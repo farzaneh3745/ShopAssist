@@ -1,1 +1,0 @@
-One-time scripts, for example loading the Olist data into SQLite.
