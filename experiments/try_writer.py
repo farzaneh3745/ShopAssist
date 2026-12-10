@@ -1,4 +1,4 @@
-from llm import write_reply
+from src.assistant.llm import write_reply
 
 facts = [
     "OK: order A123 cancelled (simulated).",

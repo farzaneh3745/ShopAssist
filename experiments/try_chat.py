@@ -1,4 +1,4 @@
-from chat import missing_question
+from src.assistant.chat import missing_question
 
 requests = [
     {"action": "track", "order_id": "B456", "reason": None},

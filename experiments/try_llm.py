@@ -1,4 +1,4 @@
-from llm import understand_request
+from src.assistant.llm import understand_request
 
 messages = [
     "Where is my order B456?",
