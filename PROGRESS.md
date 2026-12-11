@@ -30,13 +30,32 @@
 - Updated the user stories and usability review details in the proposal (Sharani)
 - Wrote the shop rules R1–R10 in docs/rules_v1.md (Sharani)
 - Wrote the first 20 test scenarios in tests/scenarios/scenarios_v1.csv (Sharani)
-- Built the backend: rules engine for R1–R10, SQLite database, ownership checks, confirm-before-change, duplicate protection,   tickets, staff undo and change history (Lokesh)
+- Built the backend: rules engine for R1–R10, SQLite database, ownership checks, confirm-before-change, duplicate protection, tickets, staff undo and change history (Lokesh)
 - Wrote the Olist loader and a small demo database built from the scenario orders (Lokesh)
 - Wrote 47 automated tests with pytest, including all 20 scenarios; all pass (Lokesh)
 - Reorganised the repository into folders: app, src/assistant, src/backend, scripts, tests, experiments (Farzaneh)
 - Built the customer chat page in Streamlit (Farzaneh)
 - Connected the chat page to the backend: track, cancel and return checks, and opening tickets (Farzaneh)
+- Built the menu-based baseline (no Gemini), with a switch in the sidebar (Farzaneh)
+- Removed the two note lines in docs/proposal.md (Sharani)
+- Published release v0.1 on GitHub (Farzaneh)
 
-**Next (to finish v0.1, by 11 Dec)**
-- Farzaneh: menu-based baseline, and the v0.1 release tag
-- Sharani: remove the two note lines in docs/proposal.md
+## Plan for v0.2 (by 28 Dec)
+
+**Farzaneh**
+- Confirmation step: the customer says yes or no before a cancel or return is carried out
+- Conversation memory: if the assistant asks "which order?", the next message is linked to the same request
+- Login page for customer, staff and admin (the role comes from login only)
+- Use the Gemini reply writer for the final answers
+
+**Lokesh**
+- Read the rules from the rule_versions table instead of fixed values, so the admin can save a new version
+- Backend functions for the admin rule editor (save and list rule versions)
+- Load the full Olist data and check it
+- Tests for the new parts, and run all 50 scenarios automatically
+
+**Sharani**
+- Staff dashboard page: open tickets, decisions with a reason, undo and history (the backend functions already exist)
+- Admin rule editor page (together with Lokesh)
+- Write the remaining 30 scenarios (50 in total)
+- Find at least 3 people outside the team for the usability review
