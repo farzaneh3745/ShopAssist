@@ -12,3 +12,25 @@ def missing_question(request):
         return "Could you tell me a bit more about the problem?"
 
     return None
+
+
+def answer(backend, user, request):
+    action = request["action"]
+    order_id = request["order_id"]
+
+    if action == "track":
+        order = backend.get_order(user, order_id)
+        if order is None:
+            return "I cannot find this order."
+        reply = f"Your order is **{order.status}**."
+        if order.late:
+            reply += " It is late, sorry about that."
+        return reply
+
+    if action in ("cancel", "return"):
+        decision = backend.handle_request(user, order_id, action, confirmed=False)
+        return f"{decision.reason} (rule {decision.rule_id})"
+
+    if action == "open_ticket":
+        ticket_id = backend.open_ticket(user, order_id, request["reason"], rule_id="customer")
+        return f"I opened ticket #{ticket_id}. A staff member will look at it."
