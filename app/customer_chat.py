@@ -5,14 +5,14 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT))
 
-from src.assistant.chat import answer, missing_question
+from src.assistant.chat import make_reply
 from src.assistant.llm import understand_request, write_reply
 from src.backend import Backend
 
 DB_PATH = ROOT / "data" / "demo.db"
 
 backend = Backend(str(DB_PATH))
-user = backend.get_user("customer1")  
+DEMO_USERS = ["customer1", "customer2", "staff1", "admin1"]
 
 MENU_LABELS = {
     "track": "Track an order",
@@ -20,6 +20,9 @@ MENU_LABELS = {
     "return": "Return an item",
     "open_ticket": "Open a ticket",
 }
+
+def add_message(role, content):
+    st.session_state.messages.append({"role": role, "content": content})
 
 def show_menu():
     with st.form("menu", clear_on_submit=True):
@@ -30,22 +33,40 @@ def show_menu():
 
     if sent:
         request = {"action": action, "order_id": order_id, "reason": reason.strip() or None}
-        st.session_state.messages.append({"role": "user", "content": f"{MENU_LABELS[action]}: {order_id}"})
-        question = missing_question(request)
-        if question:
-            reply = question
-        else:
-            reply = answer(backend, user, request)
-        st.session_state.messages.append({"role": "assistant", "content": reply})
+        add_message("user", f"{MENU_LABELS[action]}: {order_id}")
+        add_message("assistant", make_reply(backend, user, request))
         st.session_state.gemini_down = False
         st.rerun()
 
+def show_login():
+    st.subheader("Log in")
+    username = st.selectbox("Who are you?", DEMO_USERS)
+    if st.button("Log in"):
+        st.session_state.username = username
+        st.rerun()
+
+
 st.set_page_config(page_title="ShopAssist", page_icon="🛒")
 st.title("🛒 ShopAssist")
-st.caption("Customer support chat. All actions are simulated.")
+if "username" not in st.session_state:
+    show_login()
+    st.stop()
+
+user = backend.get_user(st.session_state.username)
 
 with st.sidebar:
     st.subheader(f"Logged in as {user.username}")
+    if st.button("Log out"):
+        st.session_state.clear()
+        st.rerun()
+
+if not user.is_customer:
+    st.info(f"You are logged in as {user.role}. The {user.role} page is coming soon.")
+    st.stop()
+
+st.caption("Customer support chat. All actions are simulated.")
+
+with st.sidebar:
     baseline_mode = st.toggle("Baseline mode (menu, no Gemini)")
     st.write("Your orders:")
     orders = backend.list_my_orders(user)
@@ -70,23 +91,13 @@ if baseline_mode or st.session_state.get("gemini_down"):
 else:
     customer_text = st.chat_input("Type your message...")
     if customer_text:
-        st.session_state.messages.append({"role": "user", "content": customer_text})
+        add_message("user", customer_text)
         try:
             request = understand_request(customer_text)
         except Exception:
-            st.session_state.messages.append({"role": "assistant", "content": "The assistant is busy right now. Please choose what you need from the menu below."})
+            add_message("assistant", "The assistant is busy right now. Please choose what you need from the menu below.")
             st.session_state.gemini_down = True
             st.rerun()
 
-        question = missing_question(request)
-        if question:
-            reply = question
-        else:
-            reply = answer(backend, user, request)
-            try:
-                reply = write_reply(reply)
-            except Exception:
-                pass
-
-        st.session_state.messages.append({"role": "assistant", "content": reply})
+        add_message("assistant", make_reply(backend, user, request, writer=write_reply))
         st.rerun()

@@ -34,3 +34,15 @@ def answer(backend, user, request):
     if action == "open_ticket":
         ticket_id = backend.open_ticket(user, order_id, request["reason"], rule_id="customer")
         return f"I opened ticket #{ticket_id}. A staff member will look at it."
+    
+def make_reply(backend, user, request, writer=None):
+    question = missing_question(request)
+    if question:
+        return question
+    reply = answer(backend, user, request)
+    if writer:
+        try:
+            reply = writer(reply)
+        except Exception:
+            pass 
+    return reply
