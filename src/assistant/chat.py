@@ -1,18 +1,42 @@
-def missing_question(request):
-    """Return a follow-up question if something is missing, or None if the request is complete."""
+YES_WORDS = {"yes", "y", "yeah", "yep", "sure", "ok", "okay", "go ahead", "please do", "do it"}
+NO_WORDS = {"no", "n", "nope", "don't", "do not", "stop", "never mind"}
+
+DONE_MESSAGES = {
+    "cancel": "Done, your order is now cancelled.",
+    "return": "Done, your return request is registered.",
+}
+
+def missing_field(request):
     action = request.get("action")
-
-    if action == "other":
-        return "I can help with your own orders: tracking, cancelling, returns or opening a ticket. What would you like to do?"
-
     if action in ("track", "cancel", "return") and not request.get("order_id"):
-        return "Which order do you mean? Please tell me the order number."
-
+        return "order_id"
     if action in ("return", "open_ticket") and not request.get("reason"):
-        return "Could you tell me a bit more about the problem?"
-
+        return "reason"
     return None
 
+def missing_question(request):
+    if request.get("action") == "other":
+        return "I can help with your own orders: tracking, cancelling, returns or opening a ticket. What would you like to do?"
+    field = missing_field(request)
+    if field == "order_id":
+        return "Which order do you mean? Please tell me the order number."
+    if field == "reason":
+        return "Could you tell me a bit more about the problem?"
+    return None
+
+def merge_request(pending, new, customer_text):
+    if new.get("action") not in ("other", pending["action"]):
+        return new 
+    merged = dict(pending)
+    if new.get("order_id"):
+        merged["order_id"] = new["order_id"]
+    elif missing_field(pending) == "order_id" and len(customer_text.split()) == 1:
+        merged["order_id"] = customer_text.strip()  
+    if new.get("reason"):
+        merged["reason"] = new["reason"]
+    elif missing_field(pending) == "reason":
+        merged["reason"] = customer_text 
+    return merged
 
 def answer(backend, user, request):
     action = request["action"]
@@ -38,11 +62,20 @@ def answer(backend, user, request):
 def make_reply(backend, user, request, writer=None):
     question = missing_question(request)
     if question:
-        return question
+        if request.get("action") == "other":
+            return question, None
+        return question, {"type": "details", "request": request}
+
     reply = answer(backend, user, request)
     if writer:
         try:
             reply = writer(reply)
         except Exception:
             pass 
-    return reply
+    return reply, None
+
+def respond(backend, user, waiting, customer_text, understand, writer=None):
+    request = understand(customer_text)
+    if waiting and waiting["type"] == "details":
+        request = merge_request(waiting["request"], request, customer_text)
+    return make_reply(backend, user, request, writer)

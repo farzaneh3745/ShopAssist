@@ -5,7 +5,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT))
 
-from src.assistant.chat import make_reply
+from src.assistant.chat import make_reply, respond
 from src.assistant.llm import understand_request, write_reply
 from src.backend import Backend
 
@@ -34,7 +34,8 @@ def show_menu():
     if sent:
         request = {"action": action, "order_id": order_id, "reason": reason.strip() or None}
         add_message("user", f"{MENU_LABELS[action]}: {order_id}")
-        add_message("assistant", make_reply(backend, user, request))
+        reply, st.session_state.waiting = make_reply(backend, user, request)
+        add_message("assistant", reply)
         st.session_state.gemini_down = False
         st.rerun()
 
@@ -44,7 +45,6 @@ def show_login():
     if st.button("Log in"):
         st.session_state.username = username
         st.rerun()
-
 
 st.set_page_config(page_title="ShopAssist", page_icon="🛒")
 st.title("🛒 ShopAssist")
@@ -93,11 +93,15 @@ else:
     if customer_text:
         add_message("user", customer_text)
         try:
-            request = understand_request(customer_text)
-        except Exception:
+            reply, st.session_state.waiting = respond(
+                backend, user, st.session_state.get("waiting"), customer_text,
+                understand=understand_request, writer=write_reply,
+            )
+        except Exception as error:
+            print("Chat error:", error)
             add_message("assistant", "The assistant is busy right now. Please choose what you need from the menu below.")
             st.session_state.gemini_down = True
             st.rerun()
 
-        add_message("assistant", make_reply(backend, user, request, writer=write_reply))
+        add_message("assistant", reply)
         st.rerun()
