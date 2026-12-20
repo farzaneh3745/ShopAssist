@@ -45,19 +45,19 @@ def answer(backend, user, request):
     if action == "track":
         order = backend.get_order(user, order_id)
         if order is None:
-            return "I cannot find this order."
+            return "I cannot find this order.", None
         reply = f"Your order is **{order.status}**."
         if order.late:
             reply += " It is late, sorry about that."
-        return reply
+        return reply, None
 
     if action in ("cancel", "return"):
         decision = backend.handle_request(user, order_id, action, confirmed=False)
-        return f"{decision.reason} (rule {decision.rule_id})"
+        return decision.reason, decision
 
     if action == "open_ticket":
         ticket_id = backend.open_ticket(user, order_id, request["reason"], rule_id="customer")
-        return f"I opened ticket #{ticket_id}. A staff member will look at it."
+        return f"I opened ticket #{ticket_id}. A staff member will look at it.", None
     
 def make_reply(backend, user, request, writer=None):
     question = missing_question(request)
@@ -66,12 +66,14 @@ def make_reply(backend, user, request, writer=None):
             return question, None
         return question, {"type": "details", "request": request}
 
-    reply = answer(backend, user, request)
+    reply, decision = answer(backend, user, request)
     if writer:
         try:
             reply = writer(reply)
         except Exception:
-            pass 
+            pass
+    if decision:
+         reply += f" (rule {decision.rule_id})" 
     return reply, None
 
 def respond(backend, user, waiting, customer_text, understand, writer=None):
