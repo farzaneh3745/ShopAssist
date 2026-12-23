@@ -59,3 +59,18 @@
 - Admin rule editor page (together with Lokesh)
 - Write the remaining 30 scenarios (50 in total)
 - Find at least 3 people outside the team for the usability review
+
+
+## Week 4,5 (12 – 28 Dec 2026)
+
+**Done**
+- Demo login page; the role comes from login only (Farzaneh)
+- Conversation memory: the next message fills the missing order number or reason (Farzaneh)
+- Confirmation step: cancel and return happen only after the customer says yes, in chat and menu (Farzaneh)
+- Grey-area returns (R5, R6) now open a real ticket for staff (Farzaneh)
+- Fixed the reply writer claiming actions were done; the rule id now always shows (Farzaneh)
+- Switched to gemini-3.1-flash-lite because 3.5-flash often timed out (503/504) (Farzaneh)
+
+**Next (by 28 Dec)**
+- Farzaneh: automated tests for memory and confirmation
+- Lokesh and Sharani: their v0.2 parts
