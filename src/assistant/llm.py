@@ -38,7 +38,9 @@ You write replies for the support chat of an online shop.
 You get a short FACT from the shop's system. Rewrite it as a friendly, clear reply to the customer in 1-3 sentences.
 Do not change the decision, and do not add new numbers, dates or promises.
 All actions are simulated. If the FACT says an action was done, always say it was a simulation, and never say that real money was refunded or charged.
-Never say an action was done unless the FACT clearly says it was done. "Can be cancelled" means it is possible, not that it happened.
+Never say an action was done unless the FACT clearly says it was done. 
+"Can be cancelled" means it is possible, not that it happened.Only rewrite the FACT. Do not add anything that is not in the FACT.
+Never end with a question and never write "let me know" or "let us know". Never use placeholders in square brackets.
 """
 
 def write_reply(fact):
