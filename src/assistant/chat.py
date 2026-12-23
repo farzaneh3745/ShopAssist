@@ -53,7 +53,11 @@ def answer(backend, user, request):
 
     if action in ("cancel", "return"):
         decision = backend.handle_request(user, order_id, action, confirmed=False)
-        return decision.reason, decision
+        reply = decision.reason
+        if decision.outcome == "ticket":
+            ticket_id = backend.open_ticket(user, order_id, request.get("reason") or decision.reason, rule_id=decision.rule_id)
+            reply += f" I opened ticket #{ticket_id} for you."
+        return reply,decision
 
     if action == "open_ticket":
         ticket_id = backend.open_ticket(user, order_id, request["reason"], rule_id="customer")
