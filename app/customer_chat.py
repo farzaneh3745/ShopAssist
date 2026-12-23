@@ -5,7 +5,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT))
 
-from src.assistant.chat import make_reply, respond
+from src.assistant.chat import make_reply, respond,confirm_step
 from src.assistant.llm import understand_request, write_reply
 from src.backend import Backend
 
@@ -25,6 +25,19 @@ def add_message(role, content):
     st.session_state.messages.append({"role": role, "content": content})
 
 def show_menu():
+    waiting = st.session_state.get("waiting")
+    if waiting and waiting["type"] == "confirm":
+        choice = None
+        if st.button("Yes, go ahead"):
+            choice = "yes"
+        if st.button("No"):
+            choice = "no"
+        if choice:
+            add_message("user", choice)
+            reply, st.session_state.waiting = confirm_step(backend, user, waiting["request"], choice)
+            add_message("assistant", reply)
+            st.rerun()
+        return
     with st.form("menu", clear_on_submit=True):
         action = st.radio("What do you need?", list(MENU_LABELS), format_func=MENU_LABELS.get, horizontal=True)
         order_id = st.selectbox("Which order?", [order.order_id for order in orders])
