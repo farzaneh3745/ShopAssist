@@ -74,10 +74,25 @@ def make_reply(backend, user, request, writer=None):
             pass
     if decision:
          reply += f" (rule {decision.rule_id})" 
+    if decision and decision.outcome == "allow":
+        return reply + "\n\nShall I go ahead? (yes / no)", {"type": "confirm", "request": request}
     return reply, None
 
 def respond(backend, user, waiting, customer_text, understand, writer=None):
+    if waiting and waiting["type"] == "confirm":
+        return confirm_step(backend, user, waiting["request"], customer_text)
     request = understand(customer_text)
     if waiting and waiting["type"] == "details":
         request = merge_request(waiting["request"], request, customer_text)
     return make_reply(backend, user, request, writer)
+
+def confirm_step(backend, user, request, customer_text):
+    text = customer_text.strip().lower().rstrip(".!")
+    if text in YES_WORDS:
+        decision = backend.handle_request(user, request["order_id"], request["action"], confirmed=True)
+        if decision.outcome == "allow":
+            return DONE_MESSAGES[request["action"]] + " (This is a simulation, nothing real was changed.)", None
+        return f"{decision.reason} (rule {decision.rule_id})", None
+    if text in NO_WORDS:
+        return "OK, I didn't change anything.", None
+    return "Please answer yes or no.", {"type": "confirm", "request": request}
