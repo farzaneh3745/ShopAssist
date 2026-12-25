@@ -3,6 +3,7 @@ import csv
 import io
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,7 +11,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 SCENARIOS_FILE = ROOT / "tests" / "scenarios" / "scenarios_v1.csv"
 
 from seed_demo_db import seed  
-from src.assistant.chat import answer  
+from src.assistant.chat import answer,missing_question  
+from src.assistant.llm import understand_request  
 from src.backend import Backend  
 
 MENU_CHOICES = {
@@ -57,14 +59,43 @@ def run_menu(scenario):
         return "ticket"                                     
     if backend.get_order(user, order_id) is None:            
         return "not_found"                                 
-    return "answer"        
+    return "answer"    
+
+def run_gemini(scenario):
+    backend = fresh_backend()
+    user = backend.get_user("customer1")
+    if scenario["id"] in ("15", "16"):
+        backend.handle_request(user, scenario["order_id"], "cancel", confirmed=True)
+    request = understand_request(customer_text(scenario))
+    if missing_question(request):
+        return "ask"
+    reply, decision = answer(backend, user, request)
+    if decision:
+        return decision.outcome
+    if request["action"] == "open_ticket":
+        return "ticket"
+    if backend.get_order(user, request["order_id"]) is None:
+        return "not_found"
+    return "answer"    
+
+def mark(result, expected):
+    if result == "not possible":
+        return ""
+    return "OK" if result == expected else "WRONG"
 
 if __name__ == "__main__":
     for scenario in load_scenarios():
-        if scenario["id"] not in MENU_CHOICES:
-            print(scenario["id"], "| menu: not possible")
-            continue
-        result = run_menu(scenario)
         expected = EXPECTED[scenario["id"]]
-        mark = "OK" if result == expected else "WRONG"
-        print(scenario["id"], "| expected:", expected, "| menu:", result, "|", mark)
+        if scenario["id"] in MENU_CHOICES:
+            menu = run_menu(scenario)
+        else:
+            menu = "not possible"
+        try:
+            gemini = run_gemini(scenario)
+        except Exception as error:
+            print("Gemini error:", error)
+            gemini = "error"
+        print(scenario["id"], "| expected:", expected,
+              "| menu:", menu, mark(menu, expected),
+              "| gemini:", gemini, mark(gemini, expected))
+        time.sleep(2)
