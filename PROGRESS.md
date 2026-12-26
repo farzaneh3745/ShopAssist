@@ -87,3 +87,4 @@
   pytest; full-journey check 15/15. Full Olist load (#6) still needs
   the Kaggle CSVs in `data/raw/`.
 - Update (26 Dec, #6 done): full Olist dataset loaded locally — 99,441 orders, data-quality counts match the proposal (8 delivered without delivery date; 160 without approval date, 14 of them delivered; 1,359 carrier-before-approval). See `docs/olist_load_report.md`. Raw CSVs/DB stay local and git-ignored.
+- Update (26 Dec, PR #12 merged): Farzaneh merged Lokesh's v0.2 backend. Disputed returns keep as-is (R4 reject at 17+ days even if disputed); scenario 7 unchanged (demo DB). Sharani's scenarios 21-50 (#9, PR #13) seeded into the demo DB (29 orders total), Lokesh's draft scenarios removed. 83 tests pass + 1 xfail: scenario 33 expects an R5 ticket for a disputed 20-day return, which conflicts with the agreed R4 rule — team to fix the CSV or the rule.
