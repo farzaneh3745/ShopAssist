@@ -104,6 +104,11 @@ CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id TEXT,
     customer_unique_id TEXT NOT NULL,
+    -- The action staff approval carries out. Only R5/R6 (returns)
+    -- produce tickets today; 'cancel' covers an R2 ticket a customer
+    -- asks staff to override. Default 'return' for pre-action rows.
+    action TEXT NOT NULL DEFAULT 'return'
+        CHECK (action IN ('cancel', 'return')),
     reason TEXT NOT NULL,
     rule_id TEXT NOT NULL,
     rule_version TEXT NOT NULL,
@@ -205,6 +210,16 @@ def connect(db_path: str | Path) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection) -> None:
     """Create the schema and seed rule version v1 + demo users."""
     conn.executescript(SCHEMA)
+    # Migration: tickets gained an `action` column (what staff approval
+    # carries out). CREATE TABLE IF NOT EXISTS does not add columns to
+    # a DB created before that, so add it here; old rows are return
+    # tickets (R5/R6 were the only ticket outcomes), hence the default.
+    ticket_cols = {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}
+    if "action" not in ticket_cols:
+        conn.execute(
+            "ALTER TABLE tickets ADD COLUMN action TEXT NOT NULL"
+            " DEFAULT 'return' CHECK (action IN ('cancel', 'return'))"
+        )
     conn.execute(
         "INSERT OR IGNORE INTO rule_versions (version, created_at, rules_json)"
         " VALUES (?, ?, ?)",
