@@ -86,3 +86,4 @@
   swap for Sharani's own 30 (#9). 84 backend tests pass under real
   pytest; full-journey check 15/15. Full Olist load (#6) still needs
   the Kaggle CSVs in `data/raw/`.
+- Update (26 Dec, #6 done): full Olist dataset loaded locally — 99,441 orders, data-quality counts match the proposal (8 delivered without delivery date; 160 without approval date, 14 of them delivered; 1,359 carrier-before-approval). See `docs/olist_load_report.md`. Raw CSVs/DB stay local and git-ignored.
