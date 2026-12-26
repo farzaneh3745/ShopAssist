@@ -70,7 +70,10 @@
 - Grey-area returns (R5, R6) now open a real ticket for staff (Farzaneh)
 - Fixed the reply writer claiming actions were done; the rule id now always shows (Farzaneh)
 - Switched to gemini-3.1-flash-lite because 3.5-flash often timed out (503/504) (Farzaneh)
+- Added 7 automated tests for chat memory and confirmation; all 54 tests pass (Farzaneh, #1)
+- Compared the menu with Gemini on 20 scenarios: Results in evaluation/results.md (Farzaneh, #2)
 
 **Next (by 28 Dec)**
-- Farzaneh: automated tests for memory and confirmation
-- Lokesh and Sharani: their v0.2 parts
+- Lokesh: read rules from the database (#4), backend functions for the admin page (#5), full Olist dataset (#6)
+- Sharani: staff page (#7), admin page (#8), 30 more scenarios (#9), usability review (#10)
+- Farzaneh: review teammates' work, then release v0.2
