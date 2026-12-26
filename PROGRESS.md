@@ -76,4 +76,14 @@
 **Next (by 28 Dec)**
 - Lokesh: read rules from the database (#4), backend functions for the admin page (#5), full Olist dataset (#6)
 - Sharani: staff page (#7), admin page (#8), 30 more scenarios (#9), usability review (#10)
-- Farzaneh: review teammates' work, then release v0.2
+- Farzaneh: review teammates' work, then release v0.2- Lokesh v0.2 backend (26 Dec): rules read from the `rule_versions`
+  table (#4, active version drives the return window, decisions/audit
+  cite the version used); admin-editor backend API (#5)
+  `get_active_rules()` / `list_rule_versions()` / admin-only
+  `create_rule_version()`; staff-dashboard queries `ticket_detail()` /
+  `list_closed_tickets()` / `dashboard_counts()`. Draft scenarios
+  21-50 (from R1-R10, not Sharani's) integrated and marked draft, to
+  swap for Sharani's own 30 (#9). 84 backend tests pass under real
+  pytest; full-journey check 15/15. Full Olist load (#6) still needs
+  the Kaggle CSVs in `data/raw/`.
+- Update (26 Dec, #6 done): full Olist dataset loaded locally — 99,441 orders, data-quality counts match the proposal (8 delivered without delivery date; 160 without approval date, 14 of them delivered; 1,359 carrier-before-approval). See `docs/olist_load_report.md`. Raw CSVs/DB stay local and git-ignored.

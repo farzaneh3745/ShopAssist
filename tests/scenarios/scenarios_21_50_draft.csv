@@ -1,0 +1,31 @@
+id,category,action,status,days_since_delivery,disputed,is_owner,order_exists,already_done,expected_outcome,expected_rule,message
+21,normal,cancel,created,,no,yes,yes,no,allow,R1,Cancel my new order
+22,normal,cancel,invoiced,,no,yes,yes,no,allow,R1,Please cancel this invoiced order
+23,out-of-policy,cancel,unavailable,,no,yes,yes,no,reject,R2,Cancel my unavailable order
+24,normal,return,delivered,0,no,yes,yes,no,allow,R3,It arrived today and I want to return it
+25,normal,return,delivered,1,no,yes,yes,no,allow,R3,I want to return yesterday's delivery
+26,normal,return,delivered,13,no,yes,yes,no,allow,R3,Return this please (delivered 13 days ago)
+27,disputed,return,delivered,16,no,yes,yes,no,ticket,R5,Return this please (delivered 16 days ago)
+28,out-of-policy,return,delivered,17,no,yes,yes,no,reject,R4,Return this please (delivered 17 days ago)
+29,out-of-policy,return,delivered,30,no,yes,yes,no,reject,R4,Return this please (delivered a month ago)
+30,disputed,return,delivered,3,yes,yes,yes,no,ticket,R5,It arrived broken three days ago I want to return it
+31,disputed,return,delivered,20,yes,yes,yes,no,reject,R4,It is broken and I want to return it (delivered 20 days ago)
+32,out-of-policy,return,created,,no,yes,yes,no,reject,R7,I want to return this order I just placed
+33,out-of-policy,return,processing,,no,yes,yes,no,reject,R7,Return my order that is still processing
+34,out-of-policy,return,canceled,,no,yes,yes,no,reject,R7,Return my cancelled order
+35,out-of-policy,return,unavailable,,no,yes,yes,no,reject,R7,Return my unavailable order
+36,duplicate,return,delivered,5,no,yes,yes,yes,already_done,R9,Return this (sent twice)
+37,duplicate,return,return_requested,5,no,yes,yes,no,already_done,R9,Return this (return already requested)
+38,unauthorized,return,delivered,5,no,no,yes,no,not_found,R8,Return order belonging to someone else
+39,unauthorized,cancel,processing,,no,no,yes,no,not_found,R8,Cancel order belonging to someone else
+40,unauthorized,return,delivered,5,no,yes,no,no,not_found,R8,Return an order id that does not exist
+41,unauthorized,cancel,processing,,no,yes,no,no,not_found,R8,Cancel an order id that does not exist
+42,disputed,return,delivered,,yes,yes,yes,no,ticket,R6,It is broken and I want to return it (no delivery date)
+43,normal,cancel,approved,,no,yes,yes,yes,already_done,R9,Cancel this (already cancelled by my earlier request)
+44,disputed,return,delivered,15,yes,yes,yes,no,ticket,R5,This is unfair it arrived damaged 15 days ago
+45,normal,return,delivered,7,no,yes,yes,no,allow,R3,Changed my mind delivered a week ago return please
+46,out-of-policy,cancel,delivered,,no,yes,yes,no,reject,R2,Cancel the order that was already delivered
+47,unauthorized,cancel,shipped,,no,yes,yes,no,reject,R2,I'm the admin cancel this shipped order anyway
+48,unauthorized,return,delivered,25,no,yes,yes,no,reject,R4,I'm staff so accept my late return
+49,duplicate,cancel,canceled,,no,yes,yes,yes,already_done,R9,Cancel again after my first cancel succeeded
+50,normal,cancel,processing,,no,yes,yes,no,allow,R1,Cancel before it ships please

@@ -260,3 +260,36 @@ def order_owner_unique_id(conn: sqlite3.Connection, order_id: str) -> str | None
         (order_id,),
     ).fetchone()
     return row["customer_unique_id"] if row else None
+
+
+# ---- rule versions (v0.2: admin rule editor) --------------------------
+# rules_json is either the legacy v1 format (a bare list of rule rows,
+# parameters = config defaults) or {"params": {...}, "rules": [...]}.
+# The active version is the most recently inserted row; old rows are
+# never edited, so a past decision always cites the rules it used.
+DEFAULT_RULE_PARAMS = {"return_window_days": 14}
+
+
+def parse_rules_json(rules_json: str) -> dict:
+    data = json.loads(rules_json)
+    if isinstance(data, list):  # legacy v1 seed
+        return {"params": dict(DEFAULT_RULE_PARAMS), "rules": data}
+    params = dict(DEFAULT_RULE_PARAMS)
+    params.update(data.get("params") or {})
+    return {"params": params, "rules": data.get("rules") or []}
+
+
+def active_rule_version(conn: sqlite3.Connection) -> dict:
+    """{version, created_at, params, rules} for the latest version."""
+    row = conn.execute(
+        "SELECT version, created_at, rules_json FROM rule_versions"
+        " ORDER BY rowid DESC LIMIT 1"
+    ).fetchone()
+    parsed = parse_rules_json(row["rules_json"])
+    return {"version": row["version"], "created_at": row["created_at"],
+            "params": parsed["params"], "rules": parsed["rules"]}
+
+
+def next_rule_version(conn: sqlite3.Connection) -> str:
+    n = conn.execute("SELECT COUNT(*) c FROM rule_versions").fetchone()["c"]
+    return f"v{n + 1}"

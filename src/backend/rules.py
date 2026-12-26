@@ -107,6 +107,7 @@ def decide_return(
     already_returned_by_me: bool = False,
     disputed: bool = False,
     today: date = SIMULATION_DATE,
+    return_window_days: int = RETURN_WINDOW_DAYS,
 ) -> Decision:
     """R3 / R4 / R5 / R6 / R7 / R8 / R9 for a return request."""
     if not order_exists or not is_owner:
@@ -143,14 +144,14 @@ def decide_return(
             "so I cannot check the return window. Staff will look at it.",
             "return",
         )
-    if days >= RETURN_WINDOW_DAYS + 3:  # 17 or more days ago -> R4
+    if days >= return_window_days + 3:  # window + 3 or more -> R4
         return Decision(
             "reject", "R4",
-            f"Returns are possible up to {RETURN_WINDOW_DAYS} days after delivery. "
+            f"Returns are possible up to {return_window_days} days after delivery. "
             f"Your order was delivered {days} days ago.",
             "return",
         )
-    if disputed or days > RETURN_WINDOW_DAYS:  # 15-16 days, or disputed -> R5
+    if disputed or days > return_window_days:  # grey area, or disputed -> R5
         return Decision(
             "ticket", "R5",
             "This return is close to the end of the return window, so staff "
@@ -160,7 +161,7 @@ def decide_return(
     # R3: delivered 0-14 days ago.
     return Decision(
         "allow", "R3",
-        f"Returns are possible up to {RETURN_WINDOW_DAYS} days after delivery, "
+        f"Returns are possible up to {return_window_days} days after delivery, "
         f"and your order was delivered {days} days ago, so you can return it.",
         "return", status_after="return_requested",
     )
