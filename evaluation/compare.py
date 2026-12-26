@@ -84,6 +84,10 @@ def mark(result, expected):
     return "OK" if result == expected else "WRONG"
 
 if __name__ == "__main__":
+    menu_ok = 0
+    gemini_ok = 0
+    gemini_ask = 0
+    gemini_errors = 0
     for scenario in load_scenarios():
         expected = EXPECTED[scenario["id"]]
         if scenario["id"] in MENU_CHOICES:
@@ -98,4 +102,18 @@ if __name__ == "__main__":
         print(scenario["id"], "| expected:", expected,
               "| menu:", menu, mark(menu, expected),
               "| gemini:", gemini, mark(gemini, expected))
+        if menu == expected:
+            menu_ok += 1
+        if gemini == expected:
+            gemini_ok += 1
+        if gemini == "ask" and expected != "ask":
+            gemini_ask += 1
+        if gemini == "error":
+            gemini_errors += 1
         time.sleep(2)
+    print("----------------------Summary----------------------------")
+    print("Menu correct:", menu_ok, "of", len(MENU_CHOICES))
+    print("Gemini correct:", gemini_ok, "of", len(EXPECTED))
+    print("Gemini extra questions:", gemini_ask)
+    print("Gemini errors (no answer):", gemini_errors)
+    print("Gemini calls:", len(EXPECTED))
