@@ -19,12 +19,13 @@ request in a conversation.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
 
 from . import db as dbmod
-from .config import RULE_VERSION, SIMULATION_DATE
+from .config import SIMULATION_DATE
 from .rules import Decision, decide_cancel, decide_return, is_late
 
 
@@ -143,6 +144,7 @@ class Backend:
             delivered_on=view.delivered_on if view else None,
             already_returned_by_me=self._already_done(user, order_id, "return"),
             disputed=disputed,
+            return_window_days=self.get_active_rules()["params"]["return_window_days"],
         )
 
     # -- execution (after confirmation, re-checks first) -----------------
@@ -154,7 +156,7 @@ class Backend:
             " order_id, rule_version, rule_id, status_before, status_after, detail)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (SIMULATION_DATE.isoformat(), actor.username, actor.role, action,
-             order_id, RULE_VERSION, rule_id, status_before, status_after, detail),
+             order_id, self._active_version(), rule_id, status_before, status_after, detail),
         )
 
     def _idempotency_key(self, user: User, order_id: str, action: str) -> str:
@@ -186,7 +188,7 @@ class Backend:
                 "  status_after, rule_version, rule_id, idempotency_key, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order_id, user.customer_unique_id, action, view.status,
-                 decision.status_after, RULE_VERSION, decision.rule_id,
+                 decision.status_after, self._active_version(), decision.rule_id,
                  self._idempotency_key(user, order_id, action),
                  SIMULATION_DATE.isoformat()),
             )
@@ -216,7 +218,7 @@ class Backend:
                 "  status_after, rule_version, rule_id, idempotency_key, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order_id, user.customer_unique_id, "return", view.status,
-                 decision.status_after, RULE_VERSION, decision.rule_id,
+                 decision.status_after, self._active_version(), decision.rule_id,
                  self._idempotency_key(user, order_id, "return"),
                  SIMULATION_DATE.isoformat()),
             )
@@ -251,7 +253,7 @@ class Backend:
                 "INSERT INTO tickets (order_id, customer_unique_id, reason,"
                 " rule_id, rule_version, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (order_id, user.customer_unique_id, reason, rule_id,
-                 RULE_VERSION, SIMULATION_DATE.isoformat()),
+                 self._active_version(), SIMULATION_DATE.isoformat()),
             )
             self._audit(
                 actor=user, action="ticket_opened", order_id=order_id,
@@ -326,3 +328,99 @@ class Backend:
             "SELECT * FROM audit_history WHERE order_id = ? ORDER BY id",
             (order_id,),
         ).fetchall()
+
+    # -- rule versions (v0.2 admin editor) ------------------------------
+    def _active_version(self) -> str:
+        return dbmod.active_rule_version(self.conn)["version"]
+
+    def get_active_rules(self) -> dict:
+        """Active {version, created_at, params, rules} for the editor."""
+        return dbmod.active_rule_version(self.conn)
+
+    def list_rule_versions(self) -> list[dict]:
+        """All rule versions, oldest first, for the admin editor.
+        Each: {version, created_at, params, rules}. Old versions are
+        read-only history — decisions citing them never change."""
+        rows = self.conn.execute(
+            "SELECT version, created_at, rules_json FROM rule_versions"
+            " ORDER BY rowid"
+        ).fetchall()
+        out = []
+        for row in rows:
+            parsed = dbmod.parse_rules_json(row["rules_json"])
+            out.append({"version": row["version"],
+                        "created_at": row["created_at"],
+                        "params": parsed["params"], "rules": parsed["rules"]})
+        return out
+
+    def create_rule_version(self, admin: User, rules: list,
+                            return_window_days: int | None = None) -> str | None:
+        """Admin-only (role from login, R10). Inserts a NEW version —
+        old versions and the decisions citing them are never edited.
+        Returns the new version name, or None if not an admin / invalid."""
+        if admin.role != "admin":
+            return None
+        active = self.get_active_rules()
+        window = (active["params"]["return_window_days"]
+                  if return_window_days is None else return_window_days)
+        if not isinstance(window, int) or not 1 <= window <= 90:
+            return None
+        version = dbmod.next_rule_version(self.conn)
+        payload = {"params": {"return_window_days": window}, "rules": rules}
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO rule_versions (version, created_at, rules_json)"
+                " VALUES (?, ?, ?)",
+                (version, SIMULATION_DATE.isoformat(), json.dumps(payload)),
+            )
+            self._audit(
+                actor=admin, action="rule_version_created", order_id=None,
+                rule_id=None, status_before=active["version"],
+                status_after=version,
+                detail=f"return_window_days={window}",
+            )
+        return version
+
+    # -- staff dashboard queries (v0.2) ---------------------------------
+    def ticket_detail(self, ticket_id: int) -> dict | None:
+        """One ticket plus its order context, for the staff dashboard."""
+        row = self.conn.execute(
+            "SELECT * FROM tickets WHERE id = ?", (ticket_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        detail = dict(row)
+        view = self._order_view(row["order_id"]) if row["order_id"] else None
+        detail["order"] = None if view is None else {
+            "order_id": view.order_id, "status": view.status,
+            "delivered_on": view.delivered_on.isoformat() if view.delivered_on else None,
+            "estimated_delivery": (view.estimated_delivery.isoformat()
+                                   if view.estimated_delivery else None),
+            "late": view.late, "total_paid": view.total_paid,
+        }
+        return detail
+
+    def list_closed_tickets(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM tickets WHERE status != 'open'"
+            " ORDER BY decided_at, id"
+        ).fetchall()
+
+    def dashboard_counts(self) -> dict:
+        """Headline numbers for staff dashboard / analytics."""
+        def count(sql: str) -> int:
+            return self.conn.execute(sql).fetchone()["c"]
+        return {
+            "open_tickets": count(
+                "SELECT COUNT(*) c FROM tickets WHERE status = 'open'"),
+            "approved_tickets": count(
+                "SELECT COUNT(*) c FROM tickets WHERE status = 'approved'"),
+            "rejected_tickets": count(
+                "SELECT COUNT(*) c FROM tickets WHERE status = 'rejected'"),
+            "cancels": count(
+                "SELECT COUNT(*) c FROM simulated_order_changes"
+                " WHERE action = 'cancel' AND undone = 0"),
+            "returns": count(
+                "SELECT COUNT(*) c FROM simulated_order_changes"
+                " WHERE action = 'return' AND undone = 0"),
+        }
