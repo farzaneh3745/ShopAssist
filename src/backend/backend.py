@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from . import db as dbmod
-from .config import SIMULATION_DATE
+from .config import CANCELLABLE_STATUSES, SIMULATION_DATE
 from .rules import Decision, decide_cancel, decide_return, is_late
 
 
@@ -115,14 +115,19 @@ class Backend:
         return [self._order_view(r["order_id"]) for r in rows]
 
     # -- decisions (preview, no change) ---------------------------------
-    def _already_done(self, user: User, order_id: str, action: str) -> bool:
+    def _already_done_for(self, customer_unique_id: str | None,
+                          order_id: str, action: str) -> bool:
         row = self.conn.execute(
             "SELECT 1 FROM simulated_order_changes"
             " WHERE order_id = ? AND customer_unique_id = ? AND action = ?"
             " AND undone = 0 LIMIT 1",
-            (order_id, user.customer_unique_id, action),
+            (order_id, customer_unique_id, action),
         ).fetchone()
         return row is not None
+
+    def _already_done(self, user: User, order_id: str, action: str) -> bool:
+        return self._already_done_for(
+            user.customer_unique_id, order_id, action)
 
     def decide_cancel(self, user: User, order_id: str) -> Decision:
         view = self._order_view(order_id)
@@ -150,25 +155,32 @@ class Backend:
     # -- execution (after confirmation, re-checks first) -----------------
     def _audit(self, *, actor: User, action: str, order_id: str | None,
                rule_id: str | None, status_before: str | None,
-               status_after: str | None, detail: str = "") -> None:
+               status_after: str | None, detail: str = "",
+               rule_version: str | None = None) -> None:
         self.conn.execute(
             "INSERT INTO audit_history (created_at, actor, actor_role, action,"
             " order_id, rule_version, rule_id, status_before, status_after, detail)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (SIMULATION_DATE.isoformat(), actor.username, actor.role, action,
-             order_id, self._active_version(), rule_id, status_before, status_after, detail),
+             order_id, rule_version or self._active_version(), rule_id,
+             status_before, status_after, detail),
         )
 
-    def _idempotency_key(self, user: User, order_id: str, action: str) -> str:
+    def _idempotency_key_for(self, customer_unique_id: str | None,
+                             order_id: str, action: str) -> str:
         """Unique per live change; a re-do after a staff undo gets a new
         key (count includes undone rows), so undo + redo is allowed
         while a live duplicate is still blocked by the partial index."""
         n = self.conn.execute(
             "SELECT COUNT(*) c FROM simulated_order_changes"
             " WHERE order_id = ? AND customer_unique_id = ? AND action = ?",
-            (order_id, user.customer_unique_id, action),
+            (order_id, customer_unique_id, action),
         ).fetchone()["c"]
-        return f"{user.customer_unique_id}:{order_id}:{action}:{n}"
+        return f"{customer_unique_id}:{order_id}:{action}:{n}"
+
+    def _idempotency_key(self, user: User, order_id: str, action: str) -> str:
+        return self._idempotency_key_for(
+            user.customer_unique_id, order_id, action)
 
     def _execute(self, user: User, order_id: str, action: str) -> Decision:
         """Shared cancel/return execution. One transaction: re-decide on
@@ -245,14 +257,24 @@ class Backend:
 
     # -- tickets ---------------------------------------------------------
     def open_ticket(self, user: User, order_id: str | None, reason: str,
-                    rule_id: str) -> int:
+                    rule_id: str, action: str | None = None) -> int:
         """Grey area / missing data / disputed (R5/R6): staff decide, the
-        bot does not. Returns the ticket id. No order status changes."""
+        bot does not. Returns the ticket id. No order status changes.
+
+        `action` is what a staff approval will carry out. Callers that
+        only pass the decision's rule_id (the chat) get it inferred:
+        R1/R2 are cancel rules, everything else that tickets (R5/R6)
+        is a return."""
+        if action is None:
+            action = "cancel" if rule_id in ("R1", "R2") else "return"
+        if action not in ("cancel", "return"):
+            raise ValueError(f"unknown ticket action: {action!r}")
         with self.conn:
             cur = self.conn.execute(
-                "INSERT INTO tickets (order_id, customer_unique_id, reason,"
-                " rule_id, rule_version, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (order_id, user.customer_unique_id, reason, rule_id,
+                "INSERT INTO tickets (order_id, customer_unique_id, action,"
+                " reason, rule_id, rule_version, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (order_id, user.customer_unique_id, action, reason, rule_id,
                  self._active_version(), SIMULATION_DATE.isoformat()),
             )
             self._audit(
@@ -270,7 +292,19 @@ class Backend:
     def decide_ticket(self, staff: User, ticket_id: int, approve: bool,
                       reason_code: str) -> bool:
         """Staff decision (Journey 4). Staff/admin only, role from login.
-        Returns False if the ticket isn't open / staff isn't staff."""
+        Returns False if the ticket isn't open / staff isn't staff.
+
+        Approving carries the ticket's action out, exactly like a
+        confirmed R3 return / R1 cancel: simulated_order_changes row +
+        audit entry, order status moves (delivered -> return_requested).
+        Staff approval is the override for the grey area, so the return
+        window is not re-applied — but current state and ownership are
+        re-checked first (Journey 5): if the order has moved on (e.g.
+        cancelled meanwhile) nothing is written and the ticket stays
+        open, returning False. If the action was already carried out
+        (duplicate ticket / confirm elsewhere) the ticket is approved
+        with no second change (R9). Rejecting changes no order state.
+        """
         if staff.role not in ("staff", "admin"):
             return False
         with self.conn:
@@ -280,19 +314,82 @@ class Backend:
             ).fetchone()
             if ticket is None:
                 return False
+
+            # Plan the execution before writing anything, so a failed
+            # re-check leaves the ticket open and the order untouched.
+            execute = None  # (action, status_before, status_after)
+            already_done = False
+            if approve and ticket["order_id"]:
+                action = (ticket["action"] if "action" in ticket.keys()
+                          else "return")
+                if action not in ("cancel", "return"):
+                    return False
+                order_id = ticket["order_id"]
+                view = self._order_view(order_id)
+                # Ownership re-check: the ticket's customer must still
+                # be the order's owner (R8).
+                if view is None or dbmod.order_owner_unique_id(
+                        self.conn, order_id) != ticket["customer_unique_id"]:
+                    return False
+                status_after = ("return_requested" if action == "return"
+                                else "canceled")
+                # States the action can still be carried out from.
+                # Cancel includes "shipped": an R2 ticket exists
+                # precisely because the order shipped, and staff
+                # approval is the override. Delivered cannot cancel.
+                executable_from = (
+                    {"delivered"} if action == "return"
+                    else set(CANCELLABLE_STATUSES) | {"shipped"})
+                if view.status == status_after or self._already_done_for(
+                        ticket["customer_unique_id"], order_id, action):
+                    already_done = True
+                elif view.status not in executable_from:
+                    return False
+                else:
+                    execute = (action, view.status, status_after)
+
             self.conn.execute(
                 "UPDATE tickets SET status = ?, reason_code = ?, decided_by = ?,"
                 " decided_at = ? WHERE id = ?",
                 ("approved" if approve else "rejected", reason_code,
                  staff.username, SIMULATION_DATE.isoformat(), ticket_id),
             )
+            detail = f"reason_code={reason_code}"
+            if execute:
+                detail += f"; {execute[0]} carried out"
+            elif already_done:
+                detail += "; already done, no second change"
             self._audit(
                 actor=staff, action="ticket_decided", order_id=ticket["order_id"],
                 rule_id=ticket["rule_id"],
                 status_before="open",
                 status_after="approved" if approve else "rejected",
-                detail=f"reason_code={reason_code}",
+                detail=detail,
             )
+            if execute:
+                action, status_before, status_after = execute
+                self.conn.execute(
+                    "INSERT INTO simulated_order_changes"
+                    " (order_id, customer_unique_id, action, status_before,"
+                    "  status_after, rule_version, rule_id, idempotency_key,"
+                    "  created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (ticket["order_id"], ticket["customer_unique_id"], action,
+                     status_before, status_after, ticket["rule_version"],
+                     ticket["rule_id"],
+                     self._idempotency_key_for(
+                         ticket["customer_unique_id"], ticket["order_id"],
+                         action),
+                     SIMULATION_DATE.isoformat()),
+                )
+                self._audit(
+                    actor=staff, action=action, order_id=ticket["order_id"],
+                    rule_id=ticket["rule_id"],
+                    status_before=status_before, status_after=status_after,
+                    detail=(f"{action} approved by staff"
+                            f" (ticket #{ticket_id},"
+                            f" reason_code={reason_code})"),
+                    rule_version=ticket["rule_version"],
+                )
         return True
 
     # -- staff undo ------------------------------------------------------

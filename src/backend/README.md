@@ -46,6 +46,10 @@ b.create_rule_version(admin_user, rules, return_window_days=21)  # -> "v2", admi
 b.list_open_tickets(); b.ticket_detail(ticket_id)
 b.list_closed_tickets(); b.dashboard_counts()
 b.decide_ticket(staff_user, ticket_id, approve=True, reason_code="goodwill")
+# approve=True carries the ticket's action out (return -> order becomes
+# return_requested, with simulated_order_changes + audit rows, after a
+# current-state/ownership re-check; already-done does not double-apply).
+# approve=False rejects the ticket and changes no order state.
 b.undo_change(staff_user, order_id); b.history_for_order(order_id)
 ```
 
@@ -55,9 +59,11 @@ b.undo_change(staff_user, order_id); b.history_for_order(order_id)
 python -m pytest -q
 ```
 
-Includes the 20 v1 scenarios plus draft scenarios 21–50
-(`tests/scenarios/scenarios_21_50_draft.csv`, derived from R1–R10 —
-**drafts, not Sharani's**; swap in her CSV when it arrives).
+Includes all 50 scenarios: the 20 v1 scenarios plus Sharani's
+scenarios 21–50 (`tests/scenarios/scenarios_v2_part2.csv`, her #9).
+Scenario 33 is marked xfail: the CSV expects a staff ticket for a
+disputed 20-day return, but the agreed rule is R4 reject at 17+ days
+even if disputed (Farzaneh, PR #12).
 
 Scripts: `scripts/load_olist.py` loads the Olist CSVs into SQLite;
 `scripts/seed_demo_db.py` builds a demo DB from the scenario orders.
