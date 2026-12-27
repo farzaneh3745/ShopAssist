@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Build a small demo/test DB from the v0.1 scenarios (Lokesh's part).
+"""Build a small demo/test DB from the v0.1 + v0.2 scenarios (Lokesh's part).
 
 Usage:
     python scripts/seed_demo_db.py --db data/demo.db
 
 The full Olist download is 126 MB and needs a Kaggle account, so the
 tests and the demo must not depend on it. This script seeds exactly the
-orders in tests/scenarios/scenarios_v1.csv — real Olist order IDs, with
-statuses and delivery dates chosen so each scenario's starting state
-matches the file (e.g. "delivered 5 days ago" = 2018-08-27, five days
-before the simulation date 2018-09-01).
+orders in tests/scenarios/scenarios_v1.csv (1-20) and
+tests/scenarios/scenarios_v2_part2.csv (21-50, Sharani's) — real Olist
+order IDs, with statuses and delivery dates chosen so each scenario's
+starting state matches the file (e.g. "delivered 5 days ago" =
+2018-08-27, five days before the simulation date 2018-09-01). Note the
+real Olist delivery dates for the 21-50 orders are consistently one
+day earlier than Sharani's labels (labelled 14 days = 15 real days
+before 2018-09-01); the demo DB follows her labels, as it does for
+scenario 7, so the scenarios run as written.
 
 Ownership: every scenario order belongs to demo customer1
-(cust_demo_001) except the two unauthorised cases, which belong to
-customer2 (cust_demo_002) — scenarios 18 and 20.
+(cust_demo_001) except the unauthorised cases, which belong to
+customer2 (cust_demo_002) — scenarios 18, 20, 44, 45, 46 and 50.
 """
 from __future__ import annotations
 
@@ -62,10 +67,10 @@ ORDERS = {
     "dc05a07c0cc70e26e10e274313034ad3": (
         "delivered", "2018-08-12 10:00:00", "2018-08-10 10:00:00",
         "2018-08-13 00:00:00", OWNER),
-    # delivered (cancel must be rejected, scenario 13)
+    # delivered 5 days ago (scenarios 13, 23)
     "fb4d41fc71d5a2350b182caae19fbd37": (
-        "delivered", "2018-08-29 10:00:00", "2018-08-27 10:00:00",
-        "2018-08-30 00:00:00", OWNER),
+        "delivered", "2018-08-27 10:00:00", "2018-08-25 10:00:00",
+        "2018-08-28 00:00:00", OWNER),
     # already canceled in Olist (scenario 17 — R2, not R9)
     "1b9ecfe83cdc259250e1a8aca174f0ad": (
         "canceled", None, None, "2018-08-20 00:00:00", OWNER),
@@ -75,6 +80,57 @@ ORDERS = {
     # someone else's order, processing (scenario 20)
     "d3c8851a6651eeff2f73b0e011ac45d0": (
         "processing", None, None, "2018-09-07 00:00:00", OTHER),
+    # --- scenarios 21-50 (Sharani's, scenarios_v2_part2.csv) ---
+    # invoiced (scenarios 21, 40)
+    "136cce7faa42fdb2cefd53fdc79a6098": (
+        "invoiced", None, None, "2018-09-06 00:00:00", OWNER),
+    # processing (scenario 22)
+    "6a6c7d523fd59eb5bbefc007331af717": (
+        "processing", None, None, "2018-09-05 00:00:00", OWNER),
+    # delivered 14 days ago — last day of the window (scenario 24)
+    "77e9941864fc840be8e4b1ba5347c0f7": (
+        "delivered", "2018-08-18 10:00:00", "2018-08-16 10:00:00",
+        "2018-08-19 00:00:00", OWNER),
+    # shipped, estimate still ahead (scenarios 25, 36)
+    "6942b8da583c2f9957e990d028607019": (
+        "shipped", None, "2018-08-28 10:00:00", "2018-09-10 00:00:00", OWNER),
+    # shipped, estimate passed -> late (scenarios 26, 47)
+    "36530871a5e80138db53bcfd8a104d90": (
+        "shipped", None, "2018-08-25 10:00:00", "2018-08-20 00:00:00", OWNER),
+    # approved (scenarios 27, 38, 42)
+    "132f1e724165a07f6362532bfb97486e": (
+        "approved", None, None, "2018-09-06 00:00:00", OWNER),
+    # delivered 14 days ago (scenarios 28, 43)
+    "8dbdb81783a3c754dc9441826510a36a": (
+        "delivered", "2018-08-18 10:00:00", "2018-08-16 10:00:00",
+        "2018-08-19 00:00:00", OWNER),
+    # delivered 15 days ago — grey area, damaged (scenario 29)
+    "d8a7be3bdd16ebaf4601bc8252f54a08": (
+        "delivered", "2018-08-17 10:00:00", "2018-08-15 10:00:00",
+        "2018-08-18 00:00:00", OWNER),
+    # delivered, but NO delivery date — R6 (scenarios 30, 31)
+    "f5dd62b788049ad9fc0526e3ad11a097": (
+        "delivered", None, "2018-08-20 10:00:00", "2018-08-25 00:00:00", OWNER),
+    "2ebdfc4f15f23b91474edf87475f108e": (
+        "delivered", None, "2018-08-20 10:00:00", "2018-08-25 00:00:00", OWNER),
+    # delivered 20 days ago — too late (scenarios 33, 34)
+    "ec9b762e44b1848fb62eab0de58e8abf": (
+        "delivered", "2018-08-12 10:00:00", "2018-08-10 10:00:00",
+        "2018-08-13 00:00:00", OWNER),
+    # delivered 20 days ago — too late (scenarios 35, 49)
+    "f8204e84e9a426029a3f9848738caf33": (
+        "delivered", "2018-08-12 10:00:00", "2018-08-10 10:00:00",
+        "2018-08-13 00:00:00", OWNER),
+    # someone else's orders — unauthorised (scenarios 44, 45, 46, 50)
+    "3a129877493c8189c59c60eb71d97c29": (
+        "canceled", None, None, "2018-08-20 00:00:00", OTHER),
+    "0760a852e4e9d89eb77bf631eaaf1c84": (
+        "invoiced", None, None, "2018-09-06 00:00:00", OTHER),
+    "ecf009316e34e996bdfdda7d4b87b21e": (
+        "delivered", "2018-08-27 10:00:00", "2018-08-25 10:00:00",
+        "2018-08-28 00:00:00", OTHER),
+    "38b7efdf33dd5561f4f5d4f6e07b0414": (
+        "invoiced", None, None, "2018-09-06 00:00:00", OTHER),
 }
 
 
