@@ -96,3 +96,8 @@
 - Run the comparison on all 50 scenarios (Farzaneh, #20)
 - README and architecture diagram (Farzaneh, #3)
 - Demo script and presentation practice (All, #22)
+- Built the staff dashboard page: ticket queue, case view with order history, approve or reject with a reason code, customer message preview and undo (#7, PR #11) (Sharani)
+- Wrote scenarios 21-50 (8 normal, 5 disputed, 6 out-of-policy, 4 duplicate, 7 unauthorized) and checked their orders against the simulation date; found that some "14-day" orders were really 15 days old (#9, PR #13) (Sharani)
+- Built the admin rule editor page: active rules, all versions, saving a changed return window as a new version, comparing two versions (#8, PR #14) (Sharani)
+- Fixed scenario 33 (a disputed 20-day return is rejected under R4) and added a note on disputes to docs/rules_v1.md (Sharani)
+- Next: account onboarding (#19), usability review with three outside testers (#10) (Sharani)
