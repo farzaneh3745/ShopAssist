@@ -73,18 +73,20 @@
 - Added 7 automated tests for chat memory and confirmation; all 54 tests pass (Farzaneh, #1)
 - Compared the menu with Gemini on 20 scenarios: Results in evaluation/results.md (Farzaneh, #2)
 
-**Next (by 28 Dec)**
-- Lokesh: read rules from the database (#4), backend functions for the admin page (#5), full Olist dataset (#6)
-- Sharani: staff page (#7), admin page (#8), 30 more scenarios (#9), usability review (#10)
-- Farzaneh: review teammates' work, then release v0.2- Lokesh v0.2 backend (26 Dec): rules read from the `rule_versions`
-  table (#4, active version drives the return window, decisions/audit
-  cite the version used); admin-editor backend API (#5)
-  `get_active_rules()` / `list_rule_versions()` / admin-only
-  `create_rule_version()`; staff-dashboard queries `ticket_detail()` /
-  `list_closed_tickets()` / `dashboard_counts()`. Draft scenarios
-  21-50 (from R1-R10, not Sharani's) integrated and marked draft, to
-  swap for Sharani's own 30 (#9). 84 backend tests pass under real
-  pytest; full-journey check 15/15. Full Olist load (#6) still needs
-  the Kaggle CSVs in `data/raw/`.
-- Update (26 Dec, #6 done): full Olist dataset loaded locally — 99,441 orders, data-quality counts match the proposal (8 delivered without delivery date; 160 without approval date, 14 of them delivered; 1,359 carrier-before-approval). See `docs/olist_load_report.md`. Raw CSVs/DB stay local and git-ignored.
-- Update (26 Dec, PR #12 merged): Farzaneh merged Lokesh's v0.2 backend. Disputed returns keep as-is (R4 reject at 17+ days even if disputed); scenario 7 unchanged (demo DB). Sharani's scenarios 21-50 (#9, PR #13) seeded into the demo DB (29 orders total), Lokesh's draft scenarios removed. 83 tests pass + 1 xfail: scenario 33 expects an R5 ticket for a disputed 20-day return, which conflicts with the agreed R4 rule — team to fix the CSV or the rule.
+- Rules are read from the database, so the admin can change them (Lokesh, #4)
+- Backend functions for the admin page and the staff page (Lokesh, #5)
+- Full Olist dataset loaded locally, 99,441 orders; report in docs/olist_load_report.md (Lokesh, #6)
+- Approving a ticket now carries out the action, e.g. the return; bug found while testing (Lokesh)
+- Orders for scenarios 21-50 added to the demo database, 29 orders in total (Lokesh)
+- Staff page: login for staff and admin only; ticket queue sorted by waiting time; case view with the order's history(Sharani,#7)
+- Staff page: approve or reject a ticket with a reason code, preview the message the customer will get, undo the latest change (Sharani, #7)
+- Staff page: list of already decided tickets, with who decided and why (Sharani, #7)
+- Admin page: login for admin only; shows the active rules and the current return window (Sharani, #8)
+- Admin page: change the return window (1 to 90 days) with a confirmation step; every change creates a new rule version, with a version history and a compare view (Sharani, #8)
+- 30 new scenarios (21-50): 8 normal, 5 disputed, 6 out-of-policy, 4 duplicate, 7 unauthorized; real Olist orders, day counts checked against the simulation date (Sharani, #9)
+- Reviewed, tested and merged PRs #11 to #17; 97 tests pass, 1 expected failure (Farzaneh)
+
+**Next**
+- Fix scenario 33, usability review with 3 people (Sharani)
+- Clean up and release v0.2 (Farzaneh)
+- Start v1.0: one login for all three pages, account onboarding, run the comparison on all 50 scenarios (All)
