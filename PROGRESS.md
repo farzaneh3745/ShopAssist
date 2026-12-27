@@ -86,7 +86,13 @@
 - 30 new scenarios (21-50): 8 normal, 5 disputed, 6 out-of-policy, 4 duplicate, 7 unauthorized; real Olist orders, day counts checked against the simulation date (Sharani, #9)
 - Reviewed, tested and merged PRs #11 to #17; 97 tests pass, 1 expected failure (Farzaneh)
 
-**Next**
-- Fix scenario 33, usability review with 3 people (Sharani)
-- Clean up and release v0.2 (Farzaneh)
-- Start v1.0: one login for all three pages, account onboarding, run the comparison on all 50 scenarios (All)
+**Next (v1.0, by 4 Jan)**
+- Fix scenario 33 (Sharani, #9)
+- Account onboarding: sign-up for new customers (Sharani, #19)
+- Usability review with 3 people (Sharani, #10)
+- Test five full journeys after integration (Lokesh, #21)
+- Release v0.2 (Farzaneh)
+- One login for all three pages (Farzaneh, #18)
+- Run the comparison on all 50 scenarios (Farzaneh, #20)
+- README and architecture diagram (Farzaneh, #3)
+- Demo script and presentation practice (All, #22)
