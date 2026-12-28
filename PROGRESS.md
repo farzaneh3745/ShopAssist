@@ -84,10 +84,10 @@
 - Admin page: login for admin only; shows the active rules and the current return window (Sharani, #8)
 - Admin page: change the return window (1 to 90 days) with a confirmation step; every change creates a new rule version, with a version history and a compare view (Sharani, #8)
 - 30 new scenarios (21-50): 8 normal, 5 disputed, 6 out-of-policy, 4 duplicate, 7 unauthorized; real Olist orders, day counts checked against the simulation date (Sharani, #9)
+- Scenario 33: a disputed return 20 days after delivery is now rejected under R4 (not a ticket); added a note on disputes to docs/rules_v1.md and removed the xfail mark in the scenario test (Sharani, #9)
 - Reviewed, tested and merged PRs #11 to #17; 97 tests pass, 1 expected failure (Farzaneh)
 
 **Next (v1.0, by 4 Jan)**
-- Fix scenario 33 (Sharani, #9)
 - Account onboarding: sign-up for new customers (Sharani, #19)
 - Usability review with 3 people (Sharani, #10)
 - Test five full journeys after integration (Lokesh, #21)
@@ -96,8 +96,3 @@
 - Run the comparison on all 50 scenarios (Farzaneh, #20)
 - README and architecture diagram (Farzaneh, #3)
 - Demo script and presentation practice (All, #22)
-- Built the staff dashboard page: ticket queue, case view with order history, approve or reject with a reason code, customer message preview and undo (#7, PR #11) (Sharani)
-- Wrote scenarios 21-50 (8 normal, 5 disputed, 6 out-of-policy, 4 duplicate, 7 unauthorized) and checked their orders against the simulation date; found that some "14-day" orders were really 15 days old (#9, PR #13) (Sharani)
-- Built the admin rule editor page: active rules, all versions, saving a changed return window as a new version, comparing two versions (#8, PR #14) (Sharani)
-- Fixed scenario 33 (a disputed 20-day return is rejected under R4) and added a note on disputes to docs/rules_v1.md (Sharani)
-- Next: account onboarding (#19), usability review with three outside testers (#10) (Sharani)
