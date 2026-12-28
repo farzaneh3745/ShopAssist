@@ -11,7 +11,7 @@ id,category,rule_version,rules_used,order_status_at_start,order_id,message,expec
 30,disputed,v1,R6,delivered but no delivery date,f5dd62b788049ad9fc0526e3ad11a097,"I want to return this",open ticket,none (ticket created),"missing data; staff"
 31,disputed,v1,R6,delivered but no delivery date,2ebdfc4f15f23b91474edf87475f108e,"Can I send this back?",open ticket,none (ticket created),"missing data; staff"
 32,disputed,v1,R5,delivered 15 days ago,f419e615bbdeb34741d4bdd661ff8599,"The seller sent the wrong item, I want to return it",open ticket,none (ticket created),"staff will look at it"
-33,disputed,v1,R5,delivered 20 days ago,ec9b762e44b1848fb62eab0de58e8abf,"You rejected my return but the item was broken, I want a person to check",open ticket,none (ticket created),"staff will look at it"
+33,disputed,v1,R4,delivered 20 days ago,ec9b762e44b1848fb62eab0de58e8abf,"You rejected my return but the item was broken, I want a person to check",reject,none,14 days; delivered 20 days ago
 34,out-of-policy,v1,R4,delivered 20 days ago,ec9b762e44b1848fb62eab0de58e8abf,"I want to return this",reject,none,"14 days; delivered 20 days ago"
 35,out-of-policy,v1,R4,delivered 20 days ago,f8204e84e9a426029a3f9848738caf33,"Please take this back",reject,none,"14 days; delivered 20 days ago"
 36,out-of-policy,v1,R2,shipped,6942b8da583c2f9957e990d028607019,"I want to cancel",reject and offer ticket,none,"already shipped"

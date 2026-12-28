@@ -44,14 +44,7 @@ def disputed_of(message: str) -> bool:
 
 def params():
     for sc in SCENARIOS:
-        marks = []
-        if sc["id"] == "33":
-            marks.append(pytest.mark.xfail(
-                strict=True,
-                reason="CSV expects R5 ticket for disputed 20-day return; "
-                       "agreed rule (Farzaneh, PR #12) is R4 reject at "
-                       "17+ days even if disputed"))
-        yield pytest.param(sc, id=sc["id"], marks=marks)
+        yield pytest.param(sc, id=sc["id"])
 
 
 @pytest.mark.parametrize("sc", list(params()))
