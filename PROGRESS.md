@@ -97,3 +97,10 @@
 - Run the comparison on all 50 scenarios (Farzaneh, #20)
 - README and architecture diagram (Farzaneh, #3)
 - Demo script and presentation practice (All, #22)
+
+## Week 6 (29 Dec 2026 – 4 Jan 2027)
+
+**Done**
+- Journey 1 of 5 for #21 (accepted return, R3): end-to-end test with before/after state checks, result recorded in evaluation/journeys.md (Lokesh, #21, 29 Dec)
+- Journey 2 of 5 for #21 (rejected return, R4): preview and confirmed request both reject naming the 14-day window and 20-day age; order stays delivered, no change row or ticket; result recorded in evaluation/journeys.md (Lokesh, #21, 30 Dec)
+- Journey 3 of 5 for #21 (ticket escalation, R5): grey-area return opens a staff ticket with no state change; staff1 approval carries out the return (order return_requested, change row + audit); result recorded in evaluation/journeys.md (Lokesh, #21, 31 Dec)
