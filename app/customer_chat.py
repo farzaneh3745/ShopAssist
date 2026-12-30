@@ -74,7 +74,7 @@ with st.sidebar:
         st.rerun()
 
 if not user.is_customer:
-    st.info(f"You are logged in as {user.role}. The {user.role} page is coming soon.")
+    st.error("This page is only for customers.")
     st.stop()
 
 st.caption("Customer support chat. All actions are simulated.")

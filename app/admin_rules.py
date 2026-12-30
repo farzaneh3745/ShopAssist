@@ -1,17 +1,3 @@
-"""Admin rule editor (Sharani's part, v0.2).
-
-The admin sees the active shop rules and every saved version, changes the
-return window and saves the change as a NEW rule version. Old versions are
-never edited, so every past decision can be traced to the rules it used.
-
-All saving goes through the Backend (Lokesh): get_active_rules,
-list_rule_versions and create_rule_version. The role comes from the login
-(backend.get_user), never from anything typed in a chat.
-
-Needs the v0.2 backend (pull request #12).
-
-Run:  python -m streamlit run app/admin_rules.py
-"""
 import sys
 from pathlib import Path
 
@@ -85,7 +71,7 @@ if admin is None or admin.role != "admin":
 with st.sidebar:
     st.write(f"Logged in as **{admin.username}** ({admin.role})")
     if st.button("Log out"):
-        st.session_state.pop("admin_username", None)
+        st.session_state.clear()
         st.rerun()
 
 st.title("Shop rules")

@@ -1,13 +1,3 @@
-"""Staff dashboard (Sharani's part, v0.2).
-
-Staff and admin see the open tickets, read the case history, approve or
-reject with a reason code, preview the customer message and undo a change.
-
-All decisions go through the Backend (Lokesh). The role comes from the
-login (backend.get_user), never from anything typed in a chat.
-
-Run:  streamlit run app/staff_dashboard.py
-"""
 import sys
 from datetime import date
 from pathlib import Path
@@ -98,7 +88,7 @@ if staff is None or staff.role not in ("staff", "admin"):
 with st.sidebar:
     st.write(f"Logged in as **{staff.username}** ({staff.role})")
     if st.button("Log out"):
-        st.session_state.pop("staff_username", None)
+        st.session_state.clear()
         st.rerun()
 
 st.title("Staff dashboard")
