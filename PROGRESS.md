@@ -104,3 +104,6 @@
 - Journey 1 of 5 for #21 (accepted return, R3): end-to-end test with before/after state checks, result recorded in evaluation/journeys.md (Lokesh, #21, 29 Dec)
 - Journey 2 of 5 for #21 (rejected return, R4): preview and confirmed request both reject naming the 14-day window and 20-day age; order stays delivered, no change row or ticket; result recorded in evaluation/journeys.md (Lokesh, #21, 30 Dec)
 - Journey 3 of 5 for #21 (ticket escalation, R5): grey-area return opens a staff ticket with no state change; staff1 approval carries out the return (order return_requested, change row + audit); result recorded in evaluation/journeys.md (Lokesh, #21, 31 Dec)
+- Ran the menu vs Gemini comparison on all 50 scenarios: Failures listed in evaluation/results.md (Farzaneh, #20)
+- One login for all three pages: one app (streamlit run app/main.py), each role sees only its own page (Farzaneh, #18)
+- Reviewed, tested and merged PR #24; all 101 tests pass (Farzaneh)
